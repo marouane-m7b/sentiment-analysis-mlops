@@ -59,10 +59,23 @@ fallback.
   the positive class. Fit duration can vary between runs.
 
 Git tracks the pipeline configuration and `dvc.lock`. DVC caches the data,
-model and report locally. With no DVC remote configured, another machine can
-download the verified source from Stanford and reproduce the pipeline with
-`dvc repro`. Sharing cached artifacts across machines requires an authorized
-remote and permission to distribute its contents.
+model and report locally. The private `b2storage` remote is configured for
+sharing the model and report. To reproduce the dataset on another machine,
+run `dvc repro` to prepare it from the verified Stanford source.
+
+On each workstation, use `.env.example` to create a local `.env` if one
+does not already exist. Set `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`
+with a Backblaze S3-compatible application key. The wrapper loads these
+values for the DVC subprocess. The S3 driver runs in an isolated uv tool
+environment so it does not change the locked training dependencies.
+
+```sh
+uv run --isolated --no-project --python 3.12 --with dvc==3.67.1 --with dvc-s3==3.3.0 python scripts/dvc_with_env.py pull --remote b2storage models/baseline.joblib reports/baseline-metrics.json
+```
+
+For uploads, use the same command with `push --remote b2storage --no-run-cache`
+and those same two explicit paths. Keep the IMDb CSV local pending a
+redistribution review.
 
 `GET /api/v1/models` includes a numeric `metrics` object when the configured
 report contains valid scores and matches the loaded model version and SHA-256.

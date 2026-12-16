@@ -1,0 +1,4 @@
+['remote "b2storage"']
+    url = s3://sentiment-analysis-mlops-dvc
+    endpointurl = https://s3.eu-central-003.backblazeb2.com
+    region = eu-central-003
