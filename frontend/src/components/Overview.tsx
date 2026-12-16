@@ -8,12 +8,12 @@ import type { HistoryEntry, ModelInfo } from '../lib/types'
 export function HistoryTable({ entries }: { entries: HistoryEntry[] }) {
   if (!entries.length) return <div className="empty-state">No predictions yet. Analyze text to start your history.</div>
   return <div className="table-scroll"><table>
-    <thead><tr><th>Input text</th><th>Sentiment</th><th>Confidence</th><th>Timestamp</th></tr></thead>
+    <thead><tr><th>Input text</th><th>Sentiment</th><th>Confidence</th><th>Model version</th><th>Timestamp</th></tr></thead>
     <tbody>{entries.map(entry => <tr key={entry.id}>
       <td className="input-cell" title={entry.text}>{entry.text}</td>
       <td><SentimentBadge sentiment={entry.sentiment} /></td>
       <td className="numeric">{percent(entry.confidence)}</td>
-      <td className="muted nowrap">{formatTime(entry.timestamp)}</td>
+      <td>{entry.model_version}</td><td className="muted nowrap">{formatTime(entry.timestamp)}</td>
     </tr>)}</tbody>
   </table></div>
 }
@@ -97,12 +97,12 @@ export function Overview({ entries, model, demo, navigate }: {
         <div className="hero-actions"><button className="hero-button" onClick={() => navigate('analyzer')}>Open analyzer <Icon name="arrow" size={17} /></button>{model && <span className="hero-status"><i className={model.available ? 'dot green' : 'dot amber'} />{model.name} · {model.available ? 'Available' : 'Unavailable'}</span>}</div>
       </div>
     </section>
-    <div className="section-title"><h2>Workspace metrics</h2><span>{demo ? 'Illustrative data' : 'Current session'}</span></div>
+    <div className="section-title"><h2>Workspace metrics</h2><span>{demo ? 'Illustrative data' : 'Saved history'}</span></div>
     <div className="stats-grid">
       <StatCard icon="bars" tone="mint" label="Predictions" value={demo ? '2,486' : String(entries.length)} detail={demo ? 'Last 7 days · demo' : 'This browser'} />
-      <StatCard icon="target" tone="blue" label="Avg. confidence" value={demo ? '94.8%' : avg === undefined ? '—' : percent(avg)} detail={demo ? 'Demo aggregate' : 'Session average'} />
+      <StatCard icon="target" tone="blue" label="Avg. confidence" value={demo ? '94.8%' : avg === undefined ? '—' : percent(avg)} detail={demo ? 'Demo aggregate' : 'Saved history average'} />
       <StatCard icon="layers" tone="violet" label="Model accuracy" value={typeof accuracy === 'number' ? percent(accuracy) : '—'} detail={demo ? 'Evaluation score · demo' : 'Model evaluation'} />
-      <StatCard icon="bolt" tone="peach" label="Avg. latency" value={demo ? '24 ms' : latency === undefined ? '—' : latency.toFixed(1) + ' ms'} detail={demo ? 'Demo aggregate' : 'Session average'} />
+      <StatCard icon="bolt" tone="peach" label="Avg. latency" value={demo ? '24 ms' : latency === undefined ? '—' : latency.toFixed(1) + ' ms'} detail={demo ? 'Demo aggregate' : 'Saved history average'} />
     </div>
     <div className="charts-grid"><ActivityChart entries={entries} demo={demo} /><Distribution entries={entries} /></div>
     <section className="panel recent-panel">

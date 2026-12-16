@@ -25,6 +25,9 @@ async function request(path: string, options?: RequestInit): Promise<unknown> {
   let body: unknown
   try { body = await response.json() } catch { body = null }
   if (!response.ok) {
+    if (response.status === 503 && path === '/api/v1/predict') {
+      throw new ApiError('No trained model is available right now. Refresh the model list before trying again.', 503)
+    }
     if (response.status === 422 || response.status === 400) {
       throw new ApiError('The API rejected the input. Check the text and selected model.', response.status)
     }
@@ -68,6 +71,14 @@ export async function models(): Promise<ModelInfo[]> {
     const { name, version, available } = item as Partial<ModelInfo>
     if (typeof name !== 'string' || !name.trim() || typeof available !== 'boolean'
       || (version !== null && typeof version !== 'string')) throw invalid()
-    return { name, version, available }
+    const raw = (item as { metrics?: unknown }).metrics
+    const model: ModelInfo = { name, version, available }
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+      for (const key of ['accuracy', 'precision', 'recall', 'f1'] as const) {
+        const value = (raw as Record<string, unknown>)[key]
+        if (probability(value)) (model.metrics ??= {})[key] = value
+      }
+    }
+    return model
   })
 }

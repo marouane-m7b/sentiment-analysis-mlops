@@ -44,7 +44,7 @@ export function Topbar({ page, demo, toggleMode, busy, openNav }: {
     <div className="top-actions">
       <span className="mode-pill"><i className={'dot ' + (demo ? 'amber' : 'green')} />{demo ? 'Demo data' : 'Live data'}</span>
       <button className="mode-button" disabled={busy} onClick={toggleMode}>
-        <Icon name={demo ? 'activity' : 'layers'} size={16} />{busy ? 'Connecting…' : demo ? 'Connect API' : 'View demo'}
+        <Icon name={demo ? 'activity' : 'layers'} size={16} />{demo ? 'Connect API' : 'View demo'}
       </button>
     </div>
   </header>

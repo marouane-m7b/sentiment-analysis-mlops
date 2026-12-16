@@ -16,5 +16,5 @@ export interface ModelInfo {
   version: string | null
   available: boolean
   type?: string
-  metrics?: Record<string, number>
+  metrics?: Partial<Record<'accuracy' | 'precision' | 'recall' | 'f1', number>>
 }

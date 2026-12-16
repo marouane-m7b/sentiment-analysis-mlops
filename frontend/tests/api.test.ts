@@ -71,3 +71,23 @@ test('rejects unexpected model responses and accepts an empty inventory', async 
     await assert.rejects(readModels(body), /unexpected model list/)
   }
 })
+
+test('accepts optional evaluation scores including zero', async () => {
+  const metrics = { accuracy: .83, precision: .81, recall: 0, f1: .82 }
+  const entry = { name: 'baseline', version: 'v1', available: true, metrics }
+  assert.deepEqual(await readModels({ models: [entry] }), [entry])
+})
+
+test('ignores malformed scores while retaining valid fields', async () => {
+  const entry = { name: 'baseline', version: null, available: false }
+  const metrics = { accuracy: '1', precision: -1, recall: 2, f1: .75 }
+  const result = await readModels({ models: [{ ...entry, metrics }, { ...entry, metrics: [] }] })
+  assert.deepEqual(result, [{ ...entry, metrics: { f1: .75 } }, entry])
+})
+
+test('503 explains model unavailability', async () => {
+  const original = globalThis.fetch
+  globalThis.fetch = async () => new Response('{}', { status: 503 })
+  try { await assert.rejects(predict('Hello', 'baseline'), /No trained model/) }
+  finally { globalThis.fetch = original }
+})
