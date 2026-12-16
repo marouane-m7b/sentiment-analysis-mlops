@@ -1,0 +1,9 @@
+**
+!pyproject.toml
+!uv.lock
+!src/
+!src/sentiment_analysis/
+!src/sentiment_analysis/**
+**/.env*
+**/__pycache__/
+**/*.py[cod]
