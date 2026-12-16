@@ -10,9 +10,10 @@ ACL 2011, pp. 142–150. [Paper and citation](https://aclanthology.org/P11-1015/
 
 Stanford distributes the dataset as a research benchmark. The source page and
 bundled README request citation and do not specify a separate dataset license.
-The underlying text comes from IMDb reviews. The project keeps the archive and
-CSV local. Check the applicable terms and permissions before redistributing
-review text or publishing a DVC remote for it. [Stanford terms of use](https://www.stanford.edu/site/terms/)
+The underlying text comes from IMDb reviews. These sources do not establish
+permission to redistribute the review CSV through a shared bucket. Keep the
+archive and CSV local pending rights clearance.
+[Stanford terms of use](https://www.stanford.edu/site/terms/) · [IMDb conditions of use](https://www.imdb.com/conditions)
 
 ## Prepare and train
 
