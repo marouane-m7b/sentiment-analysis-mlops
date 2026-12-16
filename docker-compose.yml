@@ -1,0 +1,31 @@
+services:
+  backend:
+    build: .
+    environment:
+      SENTIMENT_MODEL_ARTIFACT: /app/models/baseline.joblib
+      SENTIMENT_METRICS_ARTIFACT: /app/reports/baseline-metrics.json
+      SENTIMENT_CORS_ALLOWED_ORIGINS: '${SENTIMENT_CORS_ALLOWED_ORIGINS:-[]}'
+    volumes:
+      - type: bind
+        source: ${MODEL_ARTIFACT_PATH:-./models/baseline.joblib}
+        target: /app/models/baseline.joblib
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${METRICS_ARTIFACT_PATH:-./reports/baseline-metrics.json}
+        target: /app/reports/baseline-metrics.json
+        read_only: true
+        bind:
+          create_host_path: false
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: /
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-18080}:8080"
