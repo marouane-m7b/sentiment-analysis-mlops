@@ -1,0 +1,17 @@
+[paths]
+dataset = "data/raw/sentiment.csv"
+model = "models/baseline.joblib"
+metrics = "reports/baseline-metrics.json"
+
+[dataset]
+text_column = "text"
+label_column = "sentiment"
+
+[training]
+seed = 42
+test_size = 0.25
+max_features = 20000
+ngram_range = [1, 2]
+max_iter = 1000
+regularization = 1.0
+model_version = "baseline-v1"

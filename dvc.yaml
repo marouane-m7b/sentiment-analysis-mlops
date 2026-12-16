@@ -1,0 +1,21 @@
+vars:
+  - configs/baseline.toml
+
+stages:
+  train_baseline:
+    desc: Train the baseline and report metrics on a stratified holdout.
+    cmd: uv run --locked python -m sentiment_analysis.training --config configs/baseline.toml
+    deps:
+      - ${paths.dataset}
+      - src/sentiment_analysis
+      - pyproject.toml
+      - uv.lock
+    params:
+      - configs/baseline.toml:
+          - paths
+          - dataset
+          - training
+    outs:
+      - ${paths.model}
+    metrics:
+      - ${paths.metrics}

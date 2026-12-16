@@ -1,0 +1,74 @@
+"""FastAPI application for baseline sentiment predictions."""
+
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from dataclasses import asdict
+
+from fastapi import FastAPI, HTTPException, Request
+
+from sentiment_analysis.api.schemas import (
+    HealthResponse,
+    ModelInfo,
+    ModelsResponse,
+    PredictRequest,
+    PredictResponse,
+)
+from sentiment_analysis.api.settings import APISettings
+from sentiment_analysis.inference import (
+    BASELINE_NAME,
+    BaselineModel,
+    InvalidModelError,
+    load_model,
+    predict,
+)
+
+logger = logging.getLogger(__name__)
+
+
+def create_app(settings: APISettings | None = None) -> FastAPI:
+    settings = settings if settings is not None else APISettings()
+
+    @asynccontextmanager
+    async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+        application.state.baseline = None
+        try:
+            application.state.baseline = load_model(settings.model_artifact)
+        except FileNotFoundError:
+            logger.info("No baseline artifact found at %s", settings.model_artifact)
+        except InvalidModelError:
+            logger.exception("Baseline artifact could not be loaded")
+        yield
+
+    application = FastAPI(title="Sentiment Analysis API", version="0.1.0", lifespan=lifespan)
+
+    @application.get("/health")
+    def health() -> HealthResponse:
+        return HealthResponse()
+
+    @application.get("/api/v1/models")
+    def models(request: Request) -> ModelsResponse:
+        baseline: BaselineModel | None = request.app.state.baseline
+        return ModelsResponse(
+            models=[
+                ModelInfo(
+                    name=BASELINE_NAME,
+                    version=baseline.version if baseline else None,
+                    available=baseline is not None,
+                )
+            ]
+        )
+
+    @application.post("/api/v1/predict", responses={404: {}, 503: {}})
+    def predict_sentiment(payload: PredictRequest, request: Request) -> PredictResponse:
+        if payload.model != BASELINE_NAME:
+            raise HTTPException(status_code=404, detail="Unknown model")
+        baseline: BaselineModel | None = request.app.state.baseline
+        if baseline is None:
+            raise HTTPException(status_code=503, detail="No trained baseline model is available")
+        return PredictResponse.model_validate(asdict(predict(baseline, payload.text)))
+
+    return application
+
+
+app = create_app()

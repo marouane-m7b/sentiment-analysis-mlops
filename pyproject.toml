@@ -1,0 +1,43 @@
+[project]
+name = "sentiment-analysis-mlops"
+version = "0.1.0"
+description = "Reproducible sentiment classification and inference API"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115,<1",
+    "joblib>=1.4,<2",
+    "nltk>=3.9,<4",
+    "numpy>=2,<3",
+    "pandas>=2.2,<4",
+    "pydantic>=2.10,<3",
+    "pydantic-settings>=2.7,<3",
+    "scikit-learn>=1.10,<2",
+    "uvicorn>=0.34,<1",
+]
+
+[dependency-groups]
+dev = [
+    "anyio>=4,<5",
+    "dvc>=3.60,<4",
+    "httpx>=0.28,<1",
+    "pytest>=8.3,<10",
+    "ruff>=0.11,<1",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.13,<0.13"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "sentiment_analysis"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-config --strict-markers"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
