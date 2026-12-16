@@ -26,7 +26,9 @@ export const demoModel: ModelInfo = {
   type: 'TF-IDF + Logistic Regression',
   metrics: { accuracy: .962, precision: .951, recall: .943, f1: .947 },
 }
-export function percent(value: number): string { return (value * 100).toFixed(1) + '%' }
+export function percent(value: number, decimals = 1): string {
+  return (value * 100).toFixed(decimals) + '%'
+}
 export function formatTime(value: string): string {
   return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(value))
 }

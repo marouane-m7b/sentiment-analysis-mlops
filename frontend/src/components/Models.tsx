@@ -20,7 +20,7 @@ export function Models({ models, demo }: { models: ModelInfo[]; demo: boolean })
         {(['accuracy', 'precision', 'recall', 'f1'] as const).map(key => {
           const value = model.metrics?.[key]
           return <div key={key}><span>{key === 'f1' ? 'F1' : key}</span>
-            <strong>{value === undefined ? 'Not reported' : percent(value)}</strong></div>
+            <strong>{value === undefined ? 'Not reported' : percent(value, demo ? 1 : 2)}</strong></div>
         })}
       </div> : <p className="muted">No evaluation metrics reported.</p>}
     </section>)}</div>
