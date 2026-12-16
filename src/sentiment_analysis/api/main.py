@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from dataclasses import asdict
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 
 from sentiment_analysis.api.schemas import (
     HealthResponse,
@@ -41,6 +42,12 @@ def create_app(settings: APISettings | None = None) -> FastAPI:
         yield
 
     application = FastAPI(title="Sentiment Analysis API", version="0.1.0", lifespan=lifespan)
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_allowed_origins,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
+    )
 
     @application.get("/health")
     def health() -> HealthResponse:

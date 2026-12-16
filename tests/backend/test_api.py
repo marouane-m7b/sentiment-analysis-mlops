@@ -4,12 +4,14 @@ from pathlib import Path
 
 import httpx
 import pytest
+from pydantic import ValidationError
 
 from sentiment_analysis.api.main import create_app
 from sentiment_analysis.api.settings import APISettings
 from sentiment_analysis.inference import load_model
 
 pytestmark = pytest.mark.anyio
+VITE_ORIGIN = "http://localhost:5173"
 
 
 @pytest.fixture
@@ -88,3 +90,60 @@ async def test_prediction_returns_probabilities_from_fitted_artifact(artifact_pa
     assert prediction["confidence"] == prediction["probabilities"]["positive"]
     assert prediction["model_version"] == "baseline-v1"
     assert prediction["latency_ms"] >= 0
+
+
+async def test_vite_origin_can_read_models(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("SENTIMENT_CORS_ALLOWED_ORIGINS", raising=False)
+    async with api_client(tmp_path / "missing") as client:
+        response = await client.get("/api/v1/models", headers={"Origin": VITE_ORIGIN})
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == VITE_ORIGIN
+    assert response.headers["vary"] == "Origin"
+
+
+async def test_prediction_cors_preflight(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("SENTIMENT_CORS_ALLOWED_ORIGINS", raising=False)
+    async with api_client(tmp_path / "missing") as client:
+        response = await client.options(
+            "/api/v1/predict",
+            headers={
+                "Origin": VITE_ORIGIN,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type",
+            },
+        )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == VITE_ORIGIN
+    assert "POST" in response.headers["access-control-allow-methods"].split(", ")
+    assert "content-type" in response.headers["access-control-allow-headers"].lower().split(", ")
+
+
+async def test_env_allowlist_replaces_default_and_denies_unapproved_origins(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    frontend = "https://frontend.example"
+    monkeypatch.setenv("SENTIMENT_CORS_ALLOWED_ORIGINS", '["https://frontend.example"]')
+    async with api_client(tmp_path / "missing") as client:
+        approved = await client.get("/health", headers={"Origin": frontend})
+        unapproved = await client.get("/health", headers={"Origin": VITE_ORIGIN})
+        preflight = await client.options(
+            "/api/v1/predict",
+            headers={
+                "Origin": "https://unapproved.example",
+                "Access-Control-Request-Method": "POST",
+            },
+        )
+
+    assert approved.headers["access-control-allow-origin"] == frontend
+    assert unapproved.status_code == 200
+    assert "access-control-allow-origin" not in unapproved.headers
+    assert preflight.status_code == 400
+    assert "access-control-allow-origin" not in preflight.headers
+
+
+def test_wildcard_origins_are_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SENTIMENT_CORS_ALLOWED_ORIGINS", '["*"]')
+    with pytest.raises(ValidationError, match="explicit CORS origins"):
+        APISettings()
