@@ -12,10 +12,9 @@ export interface HistoryEntry extends Prediction {
   timestamp: string
 }
 export interface ModelInfo {
-  id: string
   name: string
-  version?: string
+  version: string | null
+  available: boolean
   type?: string
-  status?: string
   metrics?: Record<string, number>
 }

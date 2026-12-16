@@ -60,8 +60,14 @@ export async function health(): Promise<void> { await request('/health') }
 
 export async function models(): Promise<ModelInfo[]> {
   const data = await request('/api/v1/models')
-  const list = Array.isArray(data) ? data : (data as { models?: unknown })?.models
-  if (!Array.isArray(list)) throw new ApiError('The API returned an unexpected model list.')
-  return list.filter((item): item is ModelInfo =>
-    !!item && typeof item.id === 'string' && typeof item.name === 'string')
+  const list = (data as { models?: unknown } | null)?.models
+  const invalid = () => new ApiError('The API returned an unexpected model list.')
+  if (!Array.isArray(list)) throw invalid()
+  return list.map((item: unknown) => {
+    if (!item || typeof item !== 'object') throw invalid()
+    const { name, version, available } = item as Partial<ModelInfo>
+    if (typeof name !== 'string' || !name.trim() || typeof available !== 'boolean'
+      || (version !== null && typeof version !== 'string')) throw invalid()
+    return { name, version, available }
+  })
 }

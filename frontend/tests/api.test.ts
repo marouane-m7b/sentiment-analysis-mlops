@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ApiError, isPrediction, predict } from '../src/lib/api.ts'
+import { ApiError, isPrediction, models, predict } from '../src/lib/api.ts'
 import { demoHistory, percent } from '../src/lib/data.ts'
 
 const valid = {
@@ -44,4 +44,30 @@ test('demo records are deterministic and percentages formatted', () => {
   assert.equal(demoHistory(1700000000000).length, 5)
   assert.deepEqual(demoHistory(1700000000000), demoHistory(1700000000000))
   assert.equal(percent(.95), '95.0%')
+})
+
+async function readModels(body: unknown) {
+  const original = globalThis.fetch
+  globalThis.fetch = async () => Response.json(body)
+  try { return await models() }
+  finally { globalThis.fetch = original }
+}
+
+for (const entry of [
+  { name: 'baseline', version: 'baseline-v1', available: true },
+  { name: 'baseline', version: null, available: false },
+  { name: 'baseline', version: null, available: true },
+]) {
+  test('preserves baseline metadata ' + JSON.stringify(entry), async () => {
+    assert.deepEqual(await readModels({ models: [entry] }), [entry])
+  })
+}
+
+test('rejects unexpected model responses and accepts an empty inventory', async () => {
+  assert.deepEqual(await readModels({ models: [] }), [])
+  for (const body of [[], {}, { models: [null] },
+    { models: [{ name: 'baseline', version: null, available: 'false' }] },
+    { models: [{ name: 'baseline', available: true }] }]) {
+    await assert.rejects(readModels(body), /unexpected model list/)
+  }
 })

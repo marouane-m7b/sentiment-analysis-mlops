@@ -11,15 +11,26 @@ the HTTP status and JSON validity. No particular health fields are required.
 
 ## GET /api/v1/models
 
-Returns an array of model objects, or an object containing a `models` array.
-The frontend expects `id` and `name` strings. Optional fields are `version`,
-`type`, `status` and `metrics` (a map of numeric evaluation values). Metrics
-between zero and one are displayed as percentages. This metadata shape is a
-frontend assumption pending backend confirmation.
+Returns a JSON object containing a required `models` array.
+
+```json
+{
+  "models": [
+    { "name": "baseline", "version": null, "available": false }
+  ]
+}
+```
+
+Each entry requires a nonempty string `name`, a string or null `version` and
+a boolean `available`. Send the name as the prediction request's `model`.
+A null version means no version was reported. Availability controls selection
+independently of version. Unavailable models remain visible and disabled.
+An empty array is valid. Malformed lists or entries raise a client error.
+This endpoint does not provide evaluation metrics.
 
 ## POST /api/v1/predict
 
-Send JSON with a nonempty text string and a model ID.
+Send JSON with a nonempty text string and a model name.
 
 ```json
 {

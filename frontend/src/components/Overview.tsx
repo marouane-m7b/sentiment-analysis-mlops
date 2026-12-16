@@ -94,7 +94,7 @@ export function Overview({ entries, model, demo, navigate }: {
       <div className="hero-content"><div className="hero-eyebrow"><Icon name="activity" size={15} /> AI ANALYTICS WORKSPACE</div>
         <h2>Sentiment at a glance</h2>
         <p>Explore predictions, track model performance and analyze text in one workspace.</p>
-        <div className="hero-actions"><button className="hero-button" onClick={() => navigate('analyzer')}>Open analyzer <Icon name="arrow" size={17} /></button>{model?.status && <span className="hero-status"><i className="dot green" />Model: {model.status}</span>}</div>
+        <div className="hero-actions"><button className="hero-button" onClick={() => navigate('analyzer')}>Open analyzer <Icon name="arrow" size={17} /></button>{model && <span className="hero-status"><i className={model.available ? 'dot green' : 'dot amber'} />{model.name} · {model.available ? 'Available' : 'Unavailable'}</span>}</div>
       </div>
     </section>
     <div className="section-title"><h2>Workspace metrics</h2><span>{demo ? 'Illustrative data' : 'Current session'}</span></div>

@@ -22,8 +22,8 @@ export function demoHistory(now = Date.now()): HistoryEntry[] {
   })
 }
 export const demoModel: ModelInfo = {
-  id: 'baseline', name: 'Baseline classifier', version: 'v1.0.0',
-  type: 'TF-IDF + Logistic Regression', status: 'ready',
+  available: true, name: 'baseline', version: 'v1.0.0',
+  type: 'TF-IDF + Logistic Regression',
   metrics: { accuracy: .962, precision: .951, recall: .943, f1: .947 },
 }
 export function percent(value: number): string { return (value * 100).toFixed(1) + '%' }

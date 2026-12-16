@@ -8,10 +8,10 @@ export function Models({ models, demo }: { models: ModelInfo[]; demo: boolean })
     <PageHeading title="Model overview" description="Inspect available models and their reported evaluation metrics." />
     {demo && <p className="notice">Demo model information is illustrative.</p>}
     {!models.length && <div className="panel empty-state">No models returned. Connect the API to load available models.</div>}
-    <div className="model-list">{models.map(model => <section className="panel model-card" key={model.id}>
+    <div className="model-list">{models.map(model => <section className="panel model-card" key={model.name}>
       <div className="panel-heading"><div className="model-title"><span className="stat-icon violet"><Icon name="layers" /></span>
         <div><h2>{model.name}</h2><p>{model.version || 'Version not reported'}</p></div></div>
-        <span className="mode-pill"><i className={'dot ' + (model.status === 'ready' ? 'green' : 'amber')} />{model.status || 'Unknown'}</span>
+        <span className="mode-pill"><i className={'dot ' + (model.available ? 'green' : 'amber')} />{model.available ? 'Available' : 'Unavailable'}</span>
       </div>
       <div className="model-details"><span>Model type</span><strong>{model.type || 'Not reported'}</strong></div>
       <h3>Evaluation metrics</h3>
