@@ -26,7 +26,10 @@ a boolean `available`. Send the name as the prediction request's `model`.
 A null version means no version was reported. Availability controls selection
 independently of version. Unavailable models remain visible and disabled.
 An empty array is valid. Malformed lists or entries raise a client error.
-This endpoint does not provide evaluation metrics.
+An available model can include a `metrics` object with numeric `accuracy`,
+`precision`, `recall`, and `f1` fields between 0 and 1. The API includes these
+scores only when the report is valid and its version and SHA-256 match the
+loaded model. An unavailable model has no metrics.
 
 ## POST /api/v1/predict
 
@@ -56,12 +59,15 @@ numbers from 0 to 1. Latency is a nonnegative number in milliseconds.
 
 ## Errors and client behavior
 
-The client blocks empty input and limits text to 5,000 characters. HTTP 400 and
-422 indicate rejected input. Other unsuccessful statuses produce a server error
-message with the status code. Network failures and requests exceeding 12 seconds
-produce an unavailable message. Invalid prediction responses are rejected.
+The client blocks empty input and limits text to 10,000 characters. HTTP 422
+indicates rejected input, HTTP 404 indicates an unknown model, and HTTP 503
+indicates that no trained model is available. The client also handles HTTP 400
+as rejected input. Network failures and requests exceeding 12 seconds produce
+an unavailable message. Invalid prediction responses are rejected.
 Users can retry after correcting the issue or restoring the API.
 
-History contains up to 200 successful predictions in React memory and is cleared
-on page reload. Demo workspace data is illustrative and never used to answer
-an analysis request. Connecting to the API loads live model metadata.
+History holds up to 200 successful predictions, including input text, in
+browser-local storage and survives page reload. If storage is unavailable,
+new results remain in memory for the session. The demo workspace displays
+illustrative data and disables analysis. Live mode loads model metadata from
+the API.

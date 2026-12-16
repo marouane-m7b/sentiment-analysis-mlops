@@ -1,0 +1,145 @@
+\clearpage
+\section{Architecture de l'application}
+\subsection{Service d'inférence FastAPI}
+
+FastAPI charge au démarrage le modèle local et, lorsqu'il est valide, le
+rapport de métriques associé. Le rapport est retenu seulement si la version
+et le SHA-256 correspondent au modèle chargé. Cette vérification évite
+d'afficher les scores d'une exécution différente. Le service n'a besoin ni
+du corpus d'entraînement ni d'une connexion à Backblaze pour effectuer une
+prédiction.
+
+\begin{table}[H]
+\centering
+\caption{Routes principales de l'API}
+\label{tab:api}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Route & Fonction \\
+\midrule
+\texttt{GET /health} & État du service. La présence du modèle est indiquée
+séparément. \\
+\texttt{GET /api/v1/models} & Nom, version et disponibilité. Les quatre
+métriques agrégées sont facultatives et proviennent du rapport validé. \\
+\texttt{POST /api/v1/predict} & Validation du texte, classification et retour
+de la polarité, des deux probabilités, de la version et de la latence. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Une prédiction renvoie \(503\) lorsque le modèle n'est pas disponible, \(404\)
+pour un nom de modèle inconnu et \(422\) pour une requête invalide. Le fichier
+\texttt{joblib} doit provenir d'une source de confiance. L'empreinte rapproche
+le modèle de son rapport de mesures, elle ne remplace ni un contrôle d'accès
+ni une signature de provenance.
+
+\subsection{Interface React et parcours d'inférence}
+
+L'interface React et TypeScript présente l'état du service, les modèles
+disponibles et les résultats. Le mode démo est affiché séparément. En mode
+réel, les mesures affichées proviennent de l'API. Le navigateur conserve
+jusqu'à 200 prédictions réussies avec leur texte dans \texttt{localStorage}.
+Cet historique est propre à l'origine et au navigateur, survit à un
+rafraîchissement et peut être effacé après confirmation. Il n'est pas
+synchronisé entre postes.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=6mm]
+\node[bloc] (react) {Navigateur\\Interface React};
+\node[bloc,right=of react] (nginx) {Nginx\\Fichiers statiques et proxy};
+\node[bloc,right=of nginx] (api) {FastAPI\\Validation et inférence};
+\node[bloc,right=of api] (files) {Artefacts locaux\\Modèle et métriques};
+\draw[flux] (react) -- (nginx);
+\draw[flux] (nginx) -- (api);
+\draw[flux] (api) -- (files);
+\end{tikzpicture}
+\caption{Parcours d'inférence avec la configuration Compose de production}
+\label{fig:architecture}
+\end{figure}
+
+Dans la figure~\ref{fig:architecture}, Nginx sert l'application et relaie les
+requêtes API sur la même origine. En développement, Vite sert l'interface et
+l'API autorise explicitement son origine par CORS.
+
+\section{Versionnement, reproductibilité et livraison}
+\subsection{Git et GitHub}
+
+Le code, les fichiers de verrouillage, les workflows et les documents sont
+versionnés dans Git. Les contributions sont intégrées à \texttt{main} depuis
+des branches de fonctionnalité après revue par pull request. Les étapes
+visibles dans le dépôt couvrent l'intégration de l'interface et de son
+historique (\href{https://github.com/marouane-m7b/sentiment-analysis-mlops/pull/3}{PR~3}),
+la chaîne IMDb et les artefacts (\href{https://github.com/marouane-m7b/sentiment-analysis-mlops/pull/4}{PR~4}),
+la précision d'affichage (\href{https://github.com/marouane-m7b/sentiment-analysis-mlops/pull/5}{PR~5})
+et le déploiement avec l'intégration continue
+(\href{https://github.com/marouane-m7b/sentiment-analysis-mlops/pull/6}{PR~6}).
+Les sorties volumineuses restent dans le cache DVC ou le stockage distant
+autorisé, tandis que Git conserve leurs empreintes et dépendances.
+
+\subsection{DVC et stockage Backblaze B2}
+
+\path{dvc.yaml} décrit les étapes \texttt{prepare\_imdb} puis
+\texttt{train\_baseline}. La première produit le CSV. La seconde dépend du
+CSV et produit le modèle et ses métriques. \path{dvc.lock} identifie les
+versions des entrées, des paramètres et des sorties par empreinte.
+\texttt{dvc repro} recrée une étape lorsque ses dépendances ou sorties
+changent~\cite{dvc}. Pour vérifier le modèle livré, le script d'évaluation
+relit les artefacts et contrôle leurs empreintes sans lancer ce pipeline.
+
+Le remote privé \texttt{b2storage} est un stockage Backblaze B2 compatible
+S3~\cite{backblaze}. Seuls le modèle et le rapport de métriques sont
+partagés. Le wrapper \path{scripts/dvc_with_env.py} transmet les identifiants
+de \texttt{.env} au sous-processus DVC. Le fichier local est ignoré par Git
+et \path{.dvc/config} contient seulement la configuration du remote. Sur un
+second poste, la récupération ciblée des deux artefacts et leur utilisation
+pour des prédictions réelles ont été vérifiées.
+
+\subsection{Docker Compose}
+
+Le backend utilise Python 3.12 et des dépendances installées depuis
+\path{uv.lock}. L'image du frontend est construite en deux étapes. Node
+produit le bundle Vite, puis Nginx sert les fichiers statiques. Les deux
+services de production s'exécutent sans privilèges administrateur. Compose
+monte en lecture seule le modèle et le document de métriques, contrôle la
+santé des services et ne publie que le port du frontend en configuration
+de production~\cite{compose}. Le corpus, les clés B2 et les fichiers
+\texttt{.env} sont exclus des images.
+
+Une surcharge dédiée ajoute le rechargement de Vite et d'Uvicorn en
+développement. Les deux variantes ont été démarrées et vérifiées localement.
+La configuration de production a servi le tableau de bord et une prédiction
+réelle avec \texttt{baseline-imdb-v1}. Le port frontend par défaut est 18080.
+
+\subsection{GitHub Actions et vérification}
+
+Le workflow comporte trois tâches distinctes. La tâche backend installe
+l'environnement verrouillé et lance pytest et Ruff. La tâche frontend
+exécute \texttt{npm ci}, les tests, la vérification TypeScript et le build
+Vite. La tâche Docker valide les fichiers Compose et construit les deux
+images. Ces vérifications ne nécessitent ni clés Backblaze, ni corpus, ni
+modèle pré-entraîné. Les trois tâches ont réussi dans l'exécution associée à
+la PR~6~\cite{ci}.
+
+Lors de la validation de l'infrastructure, 45 tests backend et 14 tests
+frontend ont réussi. La phase d'évaluation a ensuite exécuté six tests
+ciblés sur les métriques et les rapports, dont un test déjà présent.
+Ces effectifs décrivent deux campagnes de test différentes.
+
+\section{Limites et conclusion}
+
+Les résultats s'appliquent à un corpus équilibré d'avis de films en anglais
+avec des polarités marquées. Ils ne mesurent ni la généralisation à d'autres
+domaines ou langues, ni la robustesse sur des avis neutres ou ambivalents.
+Les probabilités sont celles émises par le modèle, sans étude séparée de leur
+calibration. L'analyse des indices lexicaux est descriptive.
+
+Le déploiement reste pédagogique et local. L'historique stocke les textes
+dans le navigateur. Aucune évaluation de charge ou d'authentification
+n'est documentée. Sous Windows, les fins de ligne CRLF peuvent faire signaler
+un écart de sources par \texttt{dvc status}. Les empreintes des sorties ont
+été vérifiées séparément et correspondent à \path{dvc.lock}.
+
+Le modèle sauvegardé reproduit \EvalAccuracy{} d'exactitude sur le test officiel.
+Le même artefact alimente l'API et le tableau de bord sur deux postes.
+La vérification ne nécessite ni nouvel entraînement ni transfert des avis.

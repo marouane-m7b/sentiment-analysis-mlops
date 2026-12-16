@@ -1,0 +1,11 @@
+baseline-imdb-v1 | Stanford IMDb official test split
+Model SHA-256: 1dc2a867fa9ff0bf8aab6ab44687fa47925a82e1496b962f5bdd561b0e264a7f
+
+              precision    recall  f1-score   support
+
+    negative     0.9032    0.8920    0.8976     12500
+    positive     0.8933    0.9044    0.8988     12500
+
+    accuracy                         0.8982     25000
+   macro avg     0.8983    0.8982    0.8982     25000
+weighted avg     0.8983    0.8982    0.8982     25000

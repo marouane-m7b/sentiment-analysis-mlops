@@ -1,0 +1,121 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.1cm,headheight=15pt]{geometry}
+\usepackage{graphicx,xcolor,float,booktabs,array,listings,fancyhdr,longtable}
+\usepackage{amsmath,tabularx,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+
+% Mise en page adaptée du rapport OWASP A02 de Marouane Mahboub.
+\definecolor{accent}{RGB}{20,65,100}
+\definecolor{codebg}{RGB}{245,247,249}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small Projet d'analyse de sentiment -- MLOps}
+\fancyhead[R]{\small Master SDIA}
+\fancyfoot[C]{\thepage}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{3em}
+\lstset{basicstyle=\ttfamily\small,backgroundcolor=\color{codebg},frame=single,
+rulecolor=\color{accent},breaklines=true,columns=fullflexible,keepspaces=true,
+showstringspaces=false}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\tikzset{
+  bloc/.style={draw=accent,rounded corners=2pt,fill=codebg,align=center,
+    text width=3cm,minimum height=1.2cm,font=\small,inner sep=3pt},
+  flux/.style={-{Latex[length=2mm]},draw=accent,semithick}
+}
+\hypersetup{
+  pdftitle={Analyse de sentiment et MLOps},
+  pdfauthor={Marouane Mahboub et Abderahim},
+  pdfsubject={Protocole IMDb, évaluation et déploiement}
+}
+\input{resultats}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}\centering
+\includegraphics[width=0.52\textwidth,height=2.5cm,keepaspectratio]{figures/enset-logo.png}\par
+\vspace{0.5cm}
+{\Large Université Hassan II de Casablanca\par}
+{\large ENSET Mohammedia\par}
+\vspace{1cm}{\Large Master SDIA\par}
+\vspace{0.7cm}\rule{\linewidth}{1pt}
+\vspace{0.6cm}
+{\Huge\bfseries\color{accent} Rapport de projet\par}
+\vspace{0.6cm}{\LARGE Analyse de sentiment et MLOps\par}
+\vspace{0.5cm}{\Large Classification des avis IMDb, évaluation et déploiement reproductible\par}
+\vspace{0.6cm}\rule{\linewidth}{1pt}
+\vspace{1cm}{\large Projet académique de traitement automatique du langage\par}
+\vspace{0.8cm}\textbf{Réalisé par}\quad MAHBOUB Marouane et Abderahim\par
+\vfill
+{\large Année universitaire 2026--2027\par}
+{\large \today\par}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+\tableofcontents
+\vfill
+\textbf{Périmètre.} Le rapport décrit le modèle livré, sa réévaluation sur la
+partition de test officielle et le fonctionnement de la chaîne de déploiement
+vérifiée. Aucun avis IMDb complet ni aucune capture d'écran de l'application
+n'est reproduit.
+\clearpage
+
+\input{sections/methodologie}
+\input{sections/evaluation}
+\input{sections/infrastructure}
+
+\clearpage
+\begin{thebibliography}{99}
+\raggedright
+\bibitem{maas2011}
+A.~L. Maas, R.~E. Daly, P.~T. Pham, D. Huang, A.~Y. Ng et C. Potts.
+\emph{Learning Word Vectors for Sentiment Analysis}. ACL, 2011, p.~142--150.
+\url{https://aclanthology.org/P11-1015/}
+
+\bibitem{stanford}
+Stanford Artificial Intelligence Laboratory.
+\emph{Large Movie Review Dataset}, version 1.0.
+\url{https://ai.stanford.edu/~amaas/data/sentiment/}
+
+\bibitem{tfidf}
+scikit-learn. \emph{TfidfVectorizer}, documentation de l'API.
+\url{https://scikit-learn.org/stable/modules/generated/sklearn.feature_extraction.text.TfidfVectorizer.html}
+
+\bibitem{logistic}
+scikit-learn. \emph{LogisticRegression}, documentation de l'API.
+\url{https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.LogisticRegression.html}
+
+\bibitem{classification}
+scikit-learn. \emph{classification\_report}, documentation de l'API.
+\url{https://scikit-learn.org/stable/modules/generated/sklearn.metrics.classification_report.html}
+
+\bibitem{imdbterms}
+IMDb. \emph{Conditions of Use}.
+\url{https://www.imdb.com/conditions}
+
+\bibitem{dvc}
+DVC. \emph{Reproducing pipelines}, référence de la commande \texttt{dvc repro}.
+\url{https://doc.dvc.org/command-reference/repro}
+
+\bibitem{backblaze}
+Backblaze. \emph{S3-compatible application keys}.
+\url{https://www.backblaze.com/docs/cloud-storage-s3-compatible-app-keys}
+
+\bibitem{compose}
+Docker. \emph{Docker Compose}.
+\url{https://docs.docker.com/compose/}
+
+\bibitem{ci}
+Dépôt du projet. Exécution de la chaîne GitHub Actions vérifiée pour la PR~6.
+\url{https://github.com/marouane-m7b/sentiment-analysis-mlops/actions/runs/49909229174}
+
+\bibitem{owasp}
+M.~Mahboub. Gabarit LaTeX et logo ENSET du rapport \emph{OWASP A02:2025}.
+\url{https://github.com/marouane-m7b/OWASP_A02/tree/main/rapport}
+\end{thebibliography}
+\end{document}

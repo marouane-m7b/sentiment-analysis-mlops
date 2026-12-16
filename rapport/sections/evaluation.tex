@@ -1,0 +1,94 @@
+\clearpage
+\section{Résultats sur le test officiel}
+
+L'exactitude (\emph{accuracy}) est la proportion de décisions correctes parmi
+les \EvalTotal{} avis. Pour une classe, la précision est la proportion de
+prédictions de cette classe qui sont correctes, le rappel est la proportion
+d'avis de cette classe correctement retrouvés et le score F1 est la moyenne
+harmonique de la précision et du rappel. Le support est le nombre d'avis
+rattachés à la classe dans les étiquettes de référence~\cite{classification}.
+
+L'exactitude mesurée est de \EvalAccuracy{}. La
+table~\ref{tab:classification} présente les résultats par classe. La moyenne
+macro donne le même poids à chaque classe, tandis que la moyenne pondérée
+utilise les supports. Les deux moyennes coïncident ici à la précision affichée
+car le test est équilibré.
+
+\begin{table}[H]
+\centering
+\caption{Rapport de classification du modèle sauvegardé}
+\label{tab:classification}
+\begin{tabular}{lrrrr}
+\toprule
+Classe ou moyenne & Précision & Rappel & F1 & Support \\
+\midrule
+\ClassificationNegative
+\ClassificationPositive
+\ClassificationMacro
+\ClassificationWeighted
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.87\linewidth,height=0.39\textheight,keepaspectratio]{../reports/confusion-matrix.png}
+\caption{Matrice de confusion des prédictions réelles sur le test officiel. Les lignes
+représentent les classes réelles et les colonnes les classes prédites.}
+\label{fig:confusion}
+\end{figure}
+
+\clearpage
+\section{Analyse des erreurs}
+\subsection{Erreurs par classe}
+
+La figure~\ref{fig:confusion} contient \EvalTN{} vrais négatifs,
+\EvalFP{} faux positifs, \EvalFN{} faux négatifs et \EvalTP{} vrais positifs.
+Sur l'ensemble du test, \EvalErrors{} avis sont mal classés, soit
+\EvalErrorRate{}. Les avis réellement négatifs sont plus souvent mal classés
+que les avis positifs dans cette exécution. Le taux est de \EvalNegativeError{}
+chez les premiers et de \EvalPositiveError{} chez les seconds. Cette
+asymétrie explique pourquoi le rappel de la classe positive est supérieur
+à celui de la classe négative.
+
+\subsection{Indices lexicaux et cas proches du seuil}
+
+L'analyse complémentaire repère, dans les jetons normalisés, des formes de
+négation comme \texttt{not} et les contractions en \texttt{n't}, ainsi que
+des marqueurs de contraste tels que \texttt{but} ou \texttt{however}.
+La table~\ref{tab:indices} compare les taux d'erreur au sein de chaque classe
+réelle. Les effectifs entre parenthèses indiquent le nombre d'avis dans
+chaque groupe. Un même avis peut contenir les deux types de marqueurs.
+
+\begin{table}[H]
+\centering
+\caption{Taux d'erreur selon la présence d'un indice lexical}
+\label{tab:indices}
+\begin{tabular}{llrr}
+\toprule
+Indice & Classe réelle & Présent & Absent \\
+\midrule
+\CueNegationNegative
+\CueNegationPositive
+\CueContrastNegative
+\CueContrastPositive
+\bottomrule
+\end{tabular}
+\end{table}
+
+Les avis contenant un indice de contraste ont un taux d'erreur plus élevé
+dans les deux classes. Pour la négation, le sens de la différence dépend
+de la classe. Le taux est inférieur chez les avis négatifs comportant un
+marqueur et supérieur chez les avis positifs qui en comportent un.
+Les groupes ont des tailles différentes. Ces comparaisons descriptives
+ne permettent pas d'attribuer une erreur à un mot particulier.
+
+Deux cas proches de la frontière de décision illustrent la démarche.
+L'avis de test \no~\ExampleNegativeRow{} est négatif et prédit positif avec
+une probabilité gagnante de \ExampleNegativeScore{}. L'avis \no~\ExamplePositiveRow{}
+est positif et prédit négatif avec une probabilité gagnante de
+\ExamplePositiveScore{}. Les deux contiennent des indices de contraste et
+de négation. Une difficulté possible est que leur portée dépasse les deux
+mots d'un bigramme, mais cette explication reste une hypothèse. Le sarcasme
+et le sentiment mixte n'ont pas été annotés. Les indices des lignes du test
+sont conservés dans \path{reports/error-analysis.json}, sans passages des avis.

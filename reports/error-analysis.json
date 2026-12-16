@@ -1,0 +1,172 @@
+{
+  "provenance": {
+    "model_version": "baseline-imdb-v1",
+    "model_sha256": "1dc2a867fa9ff0bf8aab6ab44687fa47925a82e1496b962f5bdd561b0e264a7f",
+    "dataset_sha256": "14fd8d93a0ae024ca70bba74584edfb859c31a1239720f5fea7ccd058f096273",
+    "reference_metrics_sha256": "2d5b082af9ae8221dc19c34121e4c352967a19f4ba3647761e38848ee1eec906",
+    "split": "Stanford IMDb official test"
+  },
+  "evaluated_samples": 25000,
+  "counts": {
+    "true_negative": 11150,
+    "false_positive": 1350,
+    "false_negative": 1195,
+    "true_positive": 11305
+  },
+  "misclassifications": 2545,
+  "error_rate": 0.1018,
+  "by_actual_class": {
+    "negative": {
+      "support": 12500,
+      "errors": 1350,
+      "error_rate": 0.108
+    },
+    "positive": {
+      "support": 12500,
+      "errors": 1195,
+      "error_rate": 0.0956
+    }
+  },
+  "observations": [
+    "The model predicted positive for 1,350 negative reviews and negative for 1,195 positive reviews.",
+    "Cue rates are compared within each actual class. A review can contain both cues."
+  ],
+  "lexical_audit": {
+    "rules": {
+      "negation": {
+        "tokens": [
+          "cannot",
+          "neither",
+          "never",
+          "no",
+          "nor",
+          "not"
+        ],
+        "suffix": "n't"
+      },
+      "contrast": {
+        "tokens": [
+          "although",
+          "but",
+          "despite",
+          "however",
+          "though",
+          "whereas",
+          "yet"
+        ]
+      }
+    },
+    "by_cue_and_actual_class": {
+      "negation": {
+        "negative": {
+          "present": {
+            "samples": 11420,
+            "errors": 1135,
+            "error_rate": 0.09938704028021016
+          },
+          "absent": {
+            "samples": 1080,
+            "errors": 215,
+            "error_rate": 0.19907407407407407
+          }
+        },
+        "positive": {
+          "present": {
+            "samples": 10450,
+            "errors": 1108,
+            "error_rate": 0.10602870813397129
+          },
+          "absent": {
+            "samples": 2050,
+            "errors": 87,
+            "error_rate": 0.042439024390243905
+          }
+        }
+      },
+      "contrast": {
+        "negative": {
+          "present": {
+            "samples": 10071,
+            "errors": 1114,
+            "error_rate": 0.11061463608380498
+          },
+          "absent": {
+            "samples": 2429,
+            "errors": 236,
+            "error_rate": 0.09715932482503088
+          }
+        },
+        "positive": {
+          "present": {
+            "samples": 9836,
+            "errors": 1018,
+            "error_rate": 0.10349735664904433
+          },
+          "absent": {
+            "samples": 2664,
+            "errors": 177,
+            "error_rate": 0.06644144144144144
+          }
+        }
+      }
+    },
+    "example_selection": "Lowest winning probability for each actual label and cue among misclassifications, with ties broken by first occurrence. Row numbers refer to the test split in CSV order, starting at 1. No review passages are included.",
+    "examples": [
+      {
+        "test_row_1_based": 10731,
+        "actual_label": "negative",
+        "predicted_label": "positive",
+        "predicted_probability": 0.500031603967245,
+        "cue": "negation",
+        "observed_markers": [
+          "didn't",
+          "doesn't",
+          "no",
+          "wouldn't"
+        ],
+        "hypothesis": "A negator may qualify a nearby sentiment-bearing phrase."
+      },
+      {
+        "test_row_1_based": 10731,
+        "actual_label": "negative",
+        "predicted_label": "positive",
+        "predicted_probability": 0.500031603967245,
+        "cue": "contrast",
+        "observed_markers": [
+          "but"
+        ],
+        "hypothesis": "A connective may link clauses with different polarity."
+      },
+      {
+        "test_row_1_based": 16386,
+        "actual_label": "positive",
+        "predicted_label": "negative",
+        "predicted_probability": 0.5002671629093429,
+        "cue": "negation",
+        "observed_markers": [
+          "didn't",
+          "hasn't",
+          "isn't",
+          "never",
+          "no",
+          "not"
+        ],
+        "hypothesis": "A negator may qualify a nearby sentiment-bearing phrase."
+      },
+      {
+        "test_row_1_based": 16386,
+        "actual_label": "positive",
+        "predicted_label": "negative",
+        "predicted_probability": 0.5002671629093429,
+        "cue": "contrast",
+        "observed_markers": [
+          "but",
+          "though",
+          "yet"
+        ],
+        "hypothesis": "A connective may link clauses with different polarity."
+      }
+    ],
+    "limitations": "Cues are token matches, not annotations of negation scope, mixed sentiment or sarcasm. The example hypotheses are unverified and these comparisons do not establish causality."
+  }
+}

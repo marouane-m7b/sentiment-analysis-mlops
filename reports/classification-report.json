@@ -1,0 +1,50 @@
+{
+  "provenance": {
+    "model_version": "baseline-imdb-v1",
+    "model_sha256": "1dc2a867fa9ff0bf8aab6ab44687fa47925a82e1496b962f5bdd561b0e264a7f",
+    "dataset_sha256": "14fd8d93a0ae024ca70bba74584edfb859c31a1239720f5fea7ccd058f096273",
+    "reference_metrics_sha256": "2d5b082af9ae8221dc19c34121e4c352967a19f4ba3647761e38848ee1eec906",
+    "split": "Stanford IMDb official test"
+  },
+  "label_order": [
+    "negative",
+    "positive"
+  ],
+  "confusion_matrix": [
+    [
+      11150,
+      1350
+    ],
+    [
+      1195,
+      11305
+    ]
+  ],
+  "classification": {
+    "negative": {
+      "precision": 0.903199675982179,
+      "recall": 0.892,
+      "f1-score": 0.8975649023948481,
+      "support": 12500.0
+    },
+    "positive": {
+      "precision": 0.8933227973133149,
+      "recall": 0.9044,
+      "f1-score": 0.8988272709202941,
+      "support": 12500.0
+    },
+    "accuracy": 0.8982,
+    "macro avg": {
+      "precision": 0.8982612366477469,
+      "recall": 0.8982,
+      "f1-score": 0.8981960866575711,
+      "support": 25000.0
+    },
+    "weighted avg": {
+      "precision": 0.898261236647747,
+      "recall": 0.8982,
+      "f1-score": 0.8981960866575711,
+      "support": 25000.0
+    }
+  }
+}

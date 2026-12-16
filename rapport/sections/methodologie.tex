@@ -1,0 +1,136 @@
+\section{Introduction et objectifs}
+
+L'analyse de sentiment vise à attribuer une polarité à un texte. Dans ce
+projet, un avis de film en anglais reçoit l'une de deux classes, négative ou
+positive. Le travail associe cette tâche de classification à un objectif de
+génie logiciel. Le même modèle doit pouvoir être évalué sur un jeu indépendant,
+chargé par une API et utilisé depuis un navigateur sur un autre poste.
+
+Le modèle de référence combine une représentation TF-IDF et une régression
+logistique. Cette chaîne est suffisamment légère pour être entraînée et
+exploitée sur CPU. Elle permet aussi de séparer l'évaluation du classifieur des
+questions de versionnement, de transfert d'artefacts et de déploiement. Le
+rapport ne compare pas plusieurs modèles et ne revendique pas une amélioration
+par rapport à un autre système.
+
+\section{Corpus IMDb et protocole expérimental}
+\subsection{Origine et périmètre du corpus}
+
+Le projet utilise la version 1.0 du \emph{Large Movie Review Dataset} distribuée
+par Stanford et présentée par Maas et al.~\cite{maas2011,stanford}. Le corpus
+supervisé comprend 50\,000 avis polarisés. Les évaluations d'au moins 7/10 sont
+positives et celles d'au plus 4/10 sont négatives. Les avis sans étiquette de
+l'archive ne participent ni à l'entraînement ni au test.
+
+\begin{table}[H]
+\centering
+\caption{Répartition officielle des 50\,000 avis étiquetés}
+\label{tab:partition}
+\begin{tabular}{lrrr}
+\toprule
+Partition & Négatifs & Positifs & Total \\
+\midrule
+Entraînement officiel & 12\,500 & 12\,500 & 25\,000 \\
+Test officiel & 12\,500 & 12\,500 & 25\,000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Le script de préparation vérifie le SHA-256 de l'archive Stanford, lit
+directement ses entrées validées et produit un CSV UTF-8 déterministe. Les
+colonnes \texttt{text}, \texttt{sentiment} et \texttt{split} conservent
+respectivement l'avis, son étiquette et son affectation officielle. Le script
+contrôle les noms de fichiers, les notes, les identifiants et l'effectif de
+chaque groupe. Le CSV et l'archive restent locaux, faute d'autorisation établie
+pour leur redistribution dans le stockage partagé~\cite{stanford,imdbterms}.
+
+\subsection{Prévention des fuites entre partitions}
+
+Avant l'ajustement, le pipeline compare les empreintes des séquences de jetons
+normalisées entre les deux partitions. L'audit a identifié 123 séquences
+communes et 123 lignes d'entraînement à retirer. Le CSV conserve toutes ses
+lignes. L'ajustement utilise 24\,877 avis, dont 12\,405 négatifs et 12\,472
+positifs. Les 25\,000 avis officiels de test sont conservés.
+
+Cette comparaison utilise le texte de test pour détecter les recouvrements.
+Le vocabulaire, les poids IDF et les coefficients du modèle sont ensuite
+appris sur la seule partition d'entraînement filtrée. Le contrôle élimine
+l'égalité exacte des séquences normalisées entre les partitions utilisées.
+Il ne constitue pas une recherche de paraphrases ou de quasi-doublons.
+Le découpage stratifié avec graine fixe prévu pour les CSV sans colonne
+\texttt{split} n'a pas été utilisé pour IMDb.
+
+\clearpage
+\subsection{Prétraitement du texte}
+
+La préparation lexicale commune à l'entraînement et à l'inférence décode les
+entités HTML, applique la normalisation Unicode NFKC et harmonise la casse et
+les apostrophes. Les balises et les URL sont retirées, puis les espaces sont
+normalisés. Le tokenizer extrait les mots et les nombres et conserve les
+contractions. Par exemple, la négation anglaise portée par une contraction
+reste observable dans la représentation. Le pipeline n'applique pas de liste
+de mots vides ni de lemmatisation.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=5mm]
+\node[bloc] (corpus) {Archive Stanford\\et partition officielle};
+\node[bloc,right=of corpus] (prep) {Contrôles et\\filtrage du recouvrement};
+\node[bloc,right=of prep] (fit) {TF-IDF et régression\\sur l'entraînement};
+\node[bloc,right=of fit] (test) {Évaluation sur\\le test officiel};
+\draw[flux] (corpus) -- (prep);
+\draw[flux] (prep) -- (fit);
+\draw[flux] (fit) -- (test);
+\end{tikzpicture}
+\caption{Du corpus officiel à l'évaluation du classifieur}
+\label{fig:protocole}
+\end{figure}
+
+\section{Représentation et modèle de référence}
+\subsection{TF-IDF}
+
+Le vectoriseur construit un vocabulaire d'unigrammes et de bigrammes. Un
+unigramme décrit un mot isolé et un bigramme conserve l'ordre de deux mots
+adjacents. La taille maximale du vocabulaire est de 20\,000 caractéristiques.
+La pondération combine la fréquence du terme dans l'avis et sa rareté dans
+le corpus d'entraînement~\cite{tfidf}.
+
+Soient \(N\) le nombre d'avis utilisés pour l'ajustement, \(f_{t,d}\) le
+nombre d'occurrences du terme \(t\) dans l'avis \(d\) et
+\(\operatorname{df}(t)\) le nombre d'avis d'entraînement qui contiennent ce
+terme. Avec le lissage et les paramètres par défaut du vectoriseur utilisé,
+le poids avant normalisation vaut
+\[
+  w_{t,d}=f_{t,d}\left(\log\frac{1+N}{1+\operatorname{df}(t)}+1\right).
+\]
+Le vecteur est ensuite normalisé en norme \(L_2\) lorsqu'il est non nul.
+Un bigramme peut préserver une opposition locale, mais la représentation
+ne modélise pas l'organisation générale d'un avis.
+
+\subsection{Régression logistique}
+
+Le classifieur calcule un score linéaire à partir du vecteur \(x\) et le
+transforme en probabilité par la fonction sigmoïde
+\[
+  p(y=1\mid x)=\frac{1}{1+\exp[-(w^\mathsf{T}x+b)]}.
+\]
+Ici, \(y=1\) désigne la polarité positive. La prédiction retient la classe
+de probabilité la plus élevée. L'ajustement emploie une pénalisation \(L_2\)
+avec le paramètre \(\alpha=1\) de scikit-learn~\cite{logistic}. Les valeurs
+de configuration conservées sont une graine de 42 et un maximum de
+1\,000 itérations.
+
+\subsection{Entraînement et réévaluation}
+
+Le vectoriseur et le classifieur sont sérialisés ensemble dans
+\path{models/baseline.joblib}. Le rapport
+\path{reports/baseline-metrics.json} associe les mesures à la version
+\texttt{baseline-imdb-v1} et au SHA-256 du fichier de modèle. La durée
+d'ajustement CPU enregistrée pour cette exécution est de \(12{,}76\)~s.
+Cette durée n'est pas une mesure de latence d'inférence.
+
+Pour ce rapport, le modèle enregistré a été relu et appliqué aux avis du
+test officiel sans nouvel entraînement. La matrice et les mesures recalculées
+ont été comparées au rapport vérifié avant la génération des fichiers
+d'évaluation. Le script de compilation lit ces résultats pour construire les
+tableaux du PDF.
