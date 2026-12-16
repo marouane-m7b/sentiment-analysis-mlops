@@ -181,3 +181,16 @@ textarea::placeholder { color: #718196; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; } .hero-status { display: inline-flex; align-items: center; gap: 7px; margin-top: 17px; color: #d2e1ec; font-size: 12px; }
+
+.sync { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:20px; color:var(--muted); font-size:14px; }
+.sync button { flex:none; }
+.model-card h3 { margin-bottom:10px; }
+.model-card, .result-content { overflow-wrap:anywhere; }
+.form-panel .muted { font-size:13px; line-height:1.5; margin-top:8px; }
+.progress-track { height:12px; }
+@media (max-width:640px) {
+  .breadcrumbs { display:none; }
+  .form-panel textarea, .form-panel select { font-size:16px; }
+  .primary-button { width:100%; min-height:46px; }
+  .input-cell { min-width:180px; }
+}
