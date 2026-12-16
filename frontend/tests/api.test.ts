@@ -44,6 +44,7 @@ test('demo records are deterministic and percentages formatted', () => {
   assert.equal(demoHistory(1700000000000).length, 5)
   assert.deepEqual(demoHistory(1700000000000), demoHistory(1700000000000))
   assert.equal(percent(.95), '95.0%')
+  assert.equal(percent(.8982, 2), '89.82%')
 })
 
 async function readModels(body: unknown) {

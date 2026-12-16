@@ -101,7 +101,7 @@ export function Overview({ entries, model, demo, navigate }: {
     <div className="stats-grid">
       <StatCard icon="bars" tone="mint" label="Predictions" value={demo ? '2,486' : String(entries.length)} detail={demo ? 'Last 7 days · demo' : 'This browser'} />
       <StatCard icon="target" tone="blue" label="Avg. confidence" value={demo ? '94.8%' : avg === undefined ? '—' : percent(avg)} detail={demo ? 'Demo aggregate' : 'Saved history average'} />
-      <StatCard icon="layers" tone="violet" label="Model accuracy" value={typeof accuracy === 'number' ? percent(accuracy) : '—'} detail={demo ? 'Evaluation score · demo' : 'Model evaluation'} />
+      <StatCard icon="layers" tone="violet" label="Model accuracy" value={typeof accuracy === 'number' ? percent(accuracy, demo ? 1 : 2) : '—'} detail={demo ? 'Evaluation score · demo' : 'Model evaluation'} />
       <StatCard icon="bolt" tone="peach" label="Avg. latency" value={demo ? '24 ms' : latency === undefined ? '—' : latency.toFixed(1) + ' ms'} detail={demo ? 'Demo aggregate' : 'Saved history average'} />
     </div>
     <div className="charts-grid"><ActivityChart entries={entries} demo={demo} /><Distribution entries={entries} /></div>
