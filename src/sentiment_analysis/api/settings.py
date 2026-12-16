@@ -16,6 +16,7 @@ class APISettings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="SENTIMENT_")
 
     model_artifact: Path = Path("models/baseline.joblib")
+    metrics_artifact: Path = Path("reports/baseline-metrics.json")
     cors_allowed_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
 
     @field_validator("cors_allowed_origins")

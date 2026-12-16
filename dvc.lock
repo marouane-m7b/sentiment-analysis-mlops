@@ -1,0 +1,83 @@
+schema: '2.0'
+stages:
+  prepare_imdb:
+    cmd: uv run --locked python scripts/prepare_imdb.py --output "data/raw/sentiment.csv"
+    deps:
+    - path: pyproject.toml
+      hash: md5
+      md5: 77e8c72910fe8a2c0c7b4043d0e18bc6
+      size: 930
+    - path: scripts/prepare_imdb.py
+      hash: md5
+      md5: 947161f8b9d4c18a130c338b3567d215
+      size: 145
+    - path: src/sentiment_analysis/data.py
+      hash: md5
+      md5: e170fd82d221a86901199ec349d1c3c8
+      size: 2222
+    - path: src/sentiment_analysis/imdb.py
+      hash: md5
+      md5: eb11b4e3505946d72252e0ac57581d05
+      size: 6167
+    - path: src/sentiment_analysis/preprocessing.py
+      hash: md5
+      md5: e8eafcdd145cace056eca57f5d6efd93
+      size: 1091
+    - path: uv.lock
+      hash: md5
+      md5: da7a26693276082f7236444b7e14b961
+      size: 198076
+    outs:
+    - path: data/raw/sentiment.csv
+      hash: md5
+      md5: 7f86e15cf062a0c01760a2987b7dae88
+      size: 66537314
+  train_baseline:
+    cmd: uv run --locked python -m sentiment_analysis.training --config configs/baseline.toml
+    deps:
+    - path: data/raw/sentiment.csv
+      hash: md5
+      md5: 7f86e15cf062a0c01760a2987b7dae88
+      size: 66537314
+    - path: pyproject.toml
+      hash: md5
+      md5: 77e8c72910fe8a2c0c7b4043d0e18bc6
+      size: 930
+    - path: src/sentiment_analysis
+      hash: md5
+      md5: 653e8bb0a4b992ac4a6d6db9bdbffe1a.dir
+      size: 29118
+      nfiles: 13
+    - path: uv.lock
+      hash: md5
+      md5: da7a26693276082f7236444b7e14b961
+      size: 198076
+    params:
+      configs/baseline.toml:
+        dataset:
+          text_column: text
+          label_column: sentiment
+          split_column: split
+        paths:
+          dataset: data/raw/sentiment.csv
+          model: models/baseline.joblib
+          metrics: reports/baseline-metrics.json
+        training:
+          seed: 42
+          test_size: 0.25
+          max_features: 20000
+          ngram_range:
+          - 1
+          - 2
+          max_iter: 1000
+          regularization: 1.0
+          model_version: baseline-imdb-v1
+    outs:
+    - path: models/baseline.joblib
+      hash: md5
+      md5: 0f900c56da278408b4c301e3bda6bf3c
+      size: 394570
+    - path: reports/baseline-metrics.json
+      hash: md5
+      md5: 5039a6355eb094edef24e909b80b1017
+      size: 1111

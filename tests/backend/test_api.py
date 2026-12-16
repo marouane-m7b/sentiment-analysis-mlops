@@ -1,3 +1,4 @@
+import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -20,8 +21,14 @@ def anyio_backend() -> str:
 
 
 @asynccontextmanager
-async def api_client(artifact: Path) -> AsyncIterator[httpx.AsyncClient]:
-    app = create_app(APISettings(model_artifact=artifact))
+async def api_client(
+    artifact: Path, metrics: Path | None = None
+) -> AsyncIterator[httpx.AsyncClient]:
+    settings = APISettings(
+        model_artifact=artifact,
+        metrics_artifact=metrics if metrics is not None else artifact.with_name("no-metrics.json"),
+    )
+    app = create_app(settings)
     async with (
         app.router.lifespan_context(app),
         httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client,
@@ -80,7 +87,7 @@ async def test_prediction_returns_probabilities_from_fitted_artifact(artifact_pa
         response = await client.post("/api/v1/predict", json={"text": text, "model": "baseline"})
 
     assert models.json() == {
-        "models": [{"name": "baseline", "available": True, "version": "baseline-v1"}]
+        "models": [{"name": "baseline", "available": True, "version": model.version}]
     }
     assert response.status_code == 200
     prediction = response.json()
@@ -88,8 +95,60 @@ async def test_prediction_returns_probabilities_from_fitted_artifact(artifact_pa
     assert prediction["probabilities"] == pytest.approx(expected)
     assert sum(prediction["probabilities"].values()) == pytest.approx(1.0)
     assert prediction["confidence"] == prediction["probabilities"]["positive"]
-    assert prediction["model_version"] == "baseline-v1"
+    assert prediction["model_version"] == model.version
     assert prediction["latency_ms"] >= 0
+
+
+async def test_models_expose_real_metrics_only_for_loaded_artifact(artifact_path: Path) -> None:
+    metrics = artifact_path.with_name("metrics.json")
+    report = json.loads(metrics.read_text(encoding="utf-8"))
+    async with api_client(artifact_path, metrics) as client:
+        available = (await client.get("/api/v1/models")).json()["models"][0]
+    async with api_client(artifact_path.with_name("missing.joblib"), metrics) as client:
+        unavailable = (await client.get("/api/v1/models")).json()["models"][0]
+
+    assert available == {
+        "name": "baseline",
+        "version": report["model_version"],
+        "available": True,
+        "metrics": {key: report[key] for key in ("accuracy", "precision", "recall", "f1")},
+    }
+    assert unavailable == {"name": "baseline", "version": None, "available": False}
+
+
+async def test_models_omit_metrics_when_report_is_missing(artifact_path: Path) -> None:
+    async with api_client(artifact_path) as client:
+        response = await client.get("/api/v1/models")
+
+    assert response.status_code == 200
+    model = response.json()["models"][0]
+    assert model["available"]
+    assert "metrics" not in model
+
+
+@pytest.mark.parametrize(
+    "patch",
+    [
+        None,
+        {"accuracy": 1.1},
+        {"precision": "0.9"},
+        {"f1": float("nan")},
+        {"model_sha256": "0" * 64},
+    ],
+)
+async def test_models_ignore_invalid_or_stale_reports(
+    artifact_path: Path, patch: dict[str, str | float] | None
+) -> None:
+    valid = json.loads(artifact_path.with_name("metrics.json").read_text(encoding="utf-8"))
+    metrics = artifact_path.with_name("invalid-metrics.json")
+    metrics.write_text("invalid JSON" if patch is None else json.dumps(valid | patch))
+    async with api_client(artifact_path, metrics) as client:
+        response = await client.get("/api/v1/models")
+
+    assert response.status_code == 200
+    model = response.json()["models"][0]
+    assert model["available"]
+    assert "metrics" not in model
 
 
 async def test_vite_origin_can_read_models(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

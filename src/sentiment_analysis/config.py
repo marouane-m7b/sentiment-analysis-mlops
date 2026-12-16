@@ -29,11 +29,12 @@ class TrainingPaths(ConfigSection):
 class DatasetConfig(ConfigSection):
     text_column: NonEmptyStr
     label_column: NonEmptyStr
+    split_column: NonEmptyStr = "split"
 
     @model_validator(mode="after")
     def distinct_columns(self) -> Self:
-        if self.text_column == self.label_column:
-            raise ValueError("Text and label columns must be distinct")
+        if len({self.text_column, self.label_column, self.split_column}) != 3:
+            raise ValueError("Text, label and split columns must be distinct")
         return self
 
 
