@@ -1,6 +1,7 @@
 """Persist and serve the fitted baseline model."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from hashlib import file_digest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
@@ -22,6 +23,7 @@ class InvalidModelError(ValueError):
 class BaselineModel:
     version: str
     estimator: Pipeline
+    artifact_sha256: str | None = None
 
 
 @dataclass(frozen=True)
@@ -33,13 +35,16 @@ class Prediction:
     latency_ms: float
 
 
-def save_model(model: BaselineModel, path: Path) -> None:
-    """Publish the artifact only after serialization succeeds."""
+def save_model(model: BaselineModel, path: Path) -> str:
+    """Publish the serialized model and return its SHA-256 digest."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=path.parent) as temp_dir:
         pending = Path(temp_dir) / path.name
         joblib.dump(model, pending, compress=3)
+        with pending.open("rb") as artifact:
+            digest = file_digest(artifact, "sha256").hexdigest()
         pending.replace(path)
+    return digest
 
 
 def load_model(path: Path) -> BaselineModel:
@@ -47,6 +52,8 @@ def load_model(path: Path) -> BaselineModel:
     try:
         with path.open("rb") as artifact:
             model = joblib.load(artifact)
+            artifact.seek(0)
+            digest = file_digest(artifact, "sha256").hexdigest()
         if not isinstance(model, BaselineModel) or not isinstance(model.version, str):
             raise ValueError("Invalid baseline artifact metadata")
         if not model.version or not isinstance(model.estimator, Pipeline):
@@ -60,7 +67,7 @@ def load_model(path: Path) -> BaselineModel:
         raise
     except Exception as exc:
         raise InvalidModelError(f"Unable to load baseline artifact at {path}") from exc
-    return model
+    return replace(model, artifact_sha256=digest)
 
 
 def predict(model: BaselineModel, text: str) -> Prediction:

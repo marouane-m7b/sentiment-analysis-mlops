@@ -46,6 +46,50 @@ def test_metrics_have_fixed_matrix_axes_and_positive_target() -> None:
     assert metrics["f1"] == pytest.approx(0.8)
     assert metrics["labels"] == ["negative", "positive"]
     assert metrics["confusion_matrix"] == [[2, 0], [1, 2]]
+    assert metrics["per_class"]["negative"] == {
+        "precision": pytest.approx(2 / 3),
+        "recall": 1.0,
+        "f1": pytest.approx(0.8),
+        "support": 2,
+    }
+
+
+def test_official_split_training_preserves_test_and_blocks_overlap(
+    training_config: BaselineConfig,
+) -> None:
+    training_config.paths.dataset.write_text(
+        "text,sentiment,split\n"
+        "excellent enjoyable cinema,positive,train\n"
+        "boring awful cinema,negative,train\n"
+        "Wonderful sharedreview!,positive,train\n"
+        "wonderful sharedreview,positive,test\n"
+        "excellent onlypositiveholdout,positive,test\n"
+        "awful onlynegativeholdout,negative,test\n",
+        encoding="utf-8",
+    )
+    dataset = load_dataset(training_config.paths.dataset, training_config.dataset)
+    train, test = split_dataset(dataset, training_config.training)
+    assert len(dataset) == 6
+    assert train.index.tolist() == [0, 1]
+    assert test.index.tolist() == [3, 4, 5]
+    assert set(train["review_key"]).isdisjoint(test["review_key"])
+
+    report = train_baseline(training_config)
+    model = load_model(training_config.paths.model)
+    vocabulary = model.estimator.named_steps["tfidf"].vocabulary_
+    assert {"sharedreview", "onlypositiveholdout", "onlynegativeholdout"}.isdisjoint(vocabulary)
+    assert sum(map(sum, report["confusion_matrix"])) == 3
+    assert report["model_sha256"] == model.artifact_sha256
+    assert report["training_duration_seconds"] >= 0
+    assert report["dataset"] == {
+        "records": 6,
+        "train_rows": 2,
+        "test_rows": 3,
+        "train_by_label": {"negative": 1, "positive": 1},
+        "test_by_label": {"negative": 1, "positive": 2},
+        "excluded_train_overlap": 1,
+        "split_strategy": "official",
+    }
 
 
 def test_normalized_duplicates_do_not_cross_the_split(training_config: BaselineConfig) -> None:
@@ -66,6 +110,7 @@ def test_normalized_duplicates_do_not_cross_the_split(training_config: BaselineC
         ("text,sentiment\nGood,positive\n!!!,negative\n", "without any words"),
         ("text,sentiment\nGood,positive\nBad,neutral\n", "both negative and positive"),
         ("text,sentiment\nGood!,positive\ngood,negative\n", "conflicting labels"),
+        ("text,sentiment,split\nGood,positive,train\nBad,negative,valid\n", "train and test"),
     ],
 )
 def test_rejects_invalid_data(training_config: BaselineConfig, content: str, error: str) -> None:

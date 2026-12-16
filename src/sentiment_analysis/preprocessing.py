@@ -2,6 +2,7 @@
 
 import re
 import unicodedata
+from hashlib import sha256
 from html import unescape
 
 from nltk.tokenize import RegexpTokenizer
@@ -21,3 +22,9 @@ def normalize_text(text: str) -> str:
 def tokenize_words(normalized_text: str) -> list[str]:
     """Extract words and numbers while keeping contractions intact."""
     return _TOKENIZER.tokenize(normalized_text)
+
+
+def review_key(text: str) -> bytes | None:
+    """Fingerprint the token sequence seen by the classifier."""
+    tokens = tokenize_words(normalize_text(text))
+    return sha256(" ".join(tokens).encode("utf-8")).digest() if tokens else None

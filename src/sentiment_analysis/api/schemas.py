@@ -18,6 +18,7 @@ class ModelInfo(BaseModel):
     name: str
     version: str | None
     available: bool
+    metrics: dict[str, Probability] | None = None
 
 
 class ModelsResponse(BaseModel):

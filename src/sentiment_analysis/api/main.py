@@ -8,6 +8,7 @@ from dataclasses import asdict
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 
+from sentiment_analysis.api.metrics import load_model_metrics
 from sentiment_analysis.api.schemas import (
     HealthResponse,
     ModelInfo,
@@ -33,12 +34,18 @@ def create_app(settings: APISettings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         application.state.baseline = None
+        application.state.baseline_metrics = None
         try:
-            application.state.baseline = load_model(settings.model_artifact)
+            baseline = load_model(settings.model_artifact)
         except FileNotFoundError:
             logger.info("No baseline artifact found at %s", settings.model_artifact)
         except InvalidModelError:
             logger.exception("Baseline artifact could not be loaded")
+        else:
+            application.state.baseline = baseline
+            application.state.baseline_metrics = load_model_metrics(
+                settings.metrics_artifact, baseline
+            )
         yield
 
     application = FastAPI(title="Sentiment Analysis API", version="0.1.0", lifespan=lifespan)
@@ -53,18 +60,18 @@ def create_app(settings: APISettings | None = None) -> FastAPI:
     def health() -> HealthResponse:
         return HealthResponse()
 
-    @application.get("/api/v1/models")
+    @application.get("/api/v1/models", response_model_exclude_unset=True)
     def models(request: Request) -> ModelsResponse:
         baseline: BaselineModel | None = request.app.state.baseline
-        return ModelsResponse(
-            models=[
-                ModelInfo(
-                    name=BASELINE_NAME,
-                    version=baseline.version if baseline else None,
-                    available=baseline is not None,
-                )
-            ]
+        metrics: dict[str, float] | None = request.app.state.baseline_metrics
+        info = ModelInfo(
+            name=BASELINE_NAME,
+            version=baseline.version if baseline else None,
+            available=baseline is not None,
         )
+        if metrics is not None:
+            info.metrics = metrics
+        return ModelsResponse(models=[info])
 
     @application.post("/api/v1/predict", responses={404: {}, 503: {}})
     def predict_sentiment(payload: PredictRequest, request: Request) -> PredictResponse:
