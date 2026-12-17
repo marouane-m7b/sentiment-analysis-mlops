@@ -1,0 +1,75 @@
+\clearpage
+\section{Lecture des résultats dans Sentiment Studio}
+\subsection{Du tableau de bord à la fiche du modèle}
+La figure~\ref{fig:dashboard} réunit deux populations différentes. Les trois
+avis du navigateur donnent deux prédictions positives et une négative.
+Leur confiance moyenne atteint 90,7\,\%. L'exactitude de 89,82\,\% porte
+sur les 25\,000 avis du test officiel (tableau~\ref{tab:classification}).
+
+\begin{figure}[H]\centering
+\includegraphics[width=.87\linewidth]{figures/screenshots/dashboard.png}
+\caption{Tableau de bord connecté et activité des sept derniers jours.}
+\label{fig:dashboard}
+\end{figure}
+
+La figure~\ref{fig:model} confirme la disponibilité de \texttt{baseline-imdb-v1}.
+La fiche reprend l'exactitude, la précision, le rappel et le score F1.
+Les trois dernières mesures concernent la classe positive.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,trim=550bp 1110bp 60bp 290bp,clip]{figures/screenshots/model-overview.png}
+\caption{Version disponible et mesures sur le test IMDb.}
+\label{fig:model}
+\end{figure}
+
+\clearpage
+\subsection{Deux avis aux sentiments opposés}
+Le premier avis salue les interprétations et le caractère émouvant du récit.
+Le modèle attribue 96,2\,\% à la classe positive (figure~\ref{fig:positive}).
+La barre de confiance représente le score de la classe retenue.
+
+\begin{figure}[H]\centering
+\includegraphics[width=.96\linewidth,trim=550bp 565bp 60bp 490bp,clip]{figures/screenshots/prediction-positive.png}
+\caption{Avis favorable sur les interprétations et le récit.}
+\label{fig:positive}
+\end{figure}
+
+Le second avis critique le jeu des acteurs, les dialogues et le scénario.
+La figure~\ref{fig:negative} montre un score négatif de 99,6\,\%.
+Le panneau de droite permet de lire aussi le score de la classe opposée,
+ici 0,4\,\%.
+
+\begin{figure}[H]\centering
+\includegraphics[width=.96\linewidth,trim=550bp 565bp 60bp 490bp,clip]{figures/screenshots/prediction-negative.png}
+\caption{Avis défavorable et répartition des scores entre les deux classes.}
+\label{fig:negative}
+\end{figure}
+
+\clearpage
+\subsection{Un avis partagé et sa trace dans le navigateur}
+Le troisième avis apprécie les interprétations et la photographie, puis
+critique le rythme et la fin. Le classifieur binaire retient la classe
+positive avec 76,4\,\% (figure~\ref{fig:mixed}). Le score négatif atteint
+23,6\,\%. Aucune classe neutre ne permet d'exprimer directement cette nuance.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,trim=550bp 460bp 60bp 300bp,clip]{figures/screenshots/prediction-mixed.png}
+\caption{Avis partagé classé positif avec une confiance plus faible.}
+\label{fig:mixed}
+\end{figure}
+
+La première ligne de la figure~\ref{fig:history} reprend cet avis. Les deux
+suivantes correspondent aux figures~\ref{fig:negative} et~\ref{fig:positive}.
+La version et l'horodatage permettent de retrouver le contexte de chaque
+prédiction. Le navigateur conserve localement jusqu'à 200 entrées.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,trim=550bp 1010bp 60bp 290bp,clip]{figures/screenshots/prediction-history.png}
+\caption{Historique local des trois prédictions, de la plus récente à la plus ancienne.}
+\label{fig:history}
+\end{figure}
+
+Ces exemples illustrent le fonctionnement de l'interface. Sans étiquette
+de référence, ils ne permettent pas de déterminer si la classe prédite est
+correcte. La matrice de confusion (figure~\ref{fig:confusion}) donne ce bilan
+sur les avis annotés du test officiel.

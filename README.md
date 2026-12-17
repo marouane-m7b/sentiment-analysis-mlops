@@ -41,6 +41,28 @@ L'exactitude globale est de **89,82 %**. Les moyennes macro et pondérée coïnc
 
 La réévaluation a vérifié les empreintes DVC des trois artefacts locaux et comparé les prédictions du modèle sauvegardé aux résultats de référence. La compilation du rapport utilise les résultats agrégés et la figure. Elle ne nécessite ni corpus ni modèle.
 
+## Parcours dans Sentiment Studio
+
+Le tableau de bord distingue les trois avis enregistrés dans ce navigateur des
+25 000 avis du test officiel. La confiance moyenne de 90,7 % concerne les trois
+prédictions visibles. L’exactitude de 89,82 % provient du test IMDb.
+
+![Tableau de bord avec deux prédictions positives et une négative](rapport/figures/screenshots/dashboard.png)
+
+### Comment lire une prédiction
+
+Dans cet avis, le spectateur apprécie le jeu des acteurs et la photographie,
+mais critique le rythme et la fin. Le modèle attribue 76,4 % à la classe
+positive et 23,6 % à la classe négative. Il propose uniquement ces deux classes.
+
+![Analyse de l’avis partagé et répartition des scores](rapport/figures/screenshots/prediction-mixed.png)
+
+Comparer avec [l’avis positif](rapport/figures/screenshots/prediction-positive.png)
+et [l’avis négatif](rapport/figures/screenshots/prediction-negative.png).
+L’[historique](rapport/figures/screenshots/prediction-history.png) associe chaque
+résultat à une version. La [fiche du modèle](rapport/figures/screenshots/model-overview.png)
+présente les quatre mesures d’évaluation de cette version.
+
 ## Architecture
 
 ```mermaid
@@ -153,4 +175,4 @@ Le [script de compilation](scripts/compile_report.py) construit les tableaux à 
 
 ## Limites
 
-L'évaluation couvre des avis de films polarisés en anglais. Elle ne mesure ni la généralisation à d'autres domaines, ni la calibration des probabilités, ni la performance sous charge. Une mise à disposition publique nécessite une configuration TLS et des contrôles adaptés au contexte de déploiement. Les captures de l'interface seront ajoutées séparément.
+L'évaluation couvre des avis de films polarisés en anglais. Elle ne mesure ni la généralisation à d'autres domaines, ni la calibration des probabilités, ni la performance sous charge. Une mise à disposition publique nécessite une configuration TLS et des contrôles adaptés au contexte de déploiement.
